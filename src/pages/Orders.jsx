@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import { checkoutAPI } from '../services/api';
 import { userUtils, formatCurrency, formatDate } from '../utils/helpers';
+import { OrderCardSkeleton } from '../components/Skeleton';
 
 function Orders() {
   const { orderId } = useParams();
@@ -12,6 +13,11 @@ function Orders() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    // Reset selectedOrder when switching to orders list
+    if (!orderId) {
+      setSelectedOrder(null);
+    }
+
     if (orderId) {
       // Show single order from checkout
       if (location.state?.order) {
@@ -26,7 +32,7 @@ function Orders() {
     } else {
       fetchUserOrders();
     }
-  }, [orderId, location.state]);
+  }, [orderId, location.state, location.pathname]);
 
   const fetchOrder = async (id) => {
     try {
@@ -35,7 +41,7 @@ function Orders() {
       if (response.success) {
         setSelectedOrder(response.data);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load order');
     } finally {
       setLoading(false);
@@ -50,7 +56,7 @@ function Orders() {
       if (response.success) {
         setOrders(response.data.orders);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load orders');
     } finally {
       setLoading(false);
@@ -59,8 +65,13 @@ function Orders() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
+      <div className="max-w-4xl mx-auto">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Orders</h1>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <OrderCardSkeleton key={i} />
+          ))}
+        </div>
       </div>
     );
   }
@@ -72,7 +83,13 @@ function Orders() {
           <svg className="w-16 h-16 text-red-500 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
-          <p className="text-red-600 text-lg font-semibold">{error}</p>
+          <p className="text-red-600 text-lg font-semibold mb-4">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          >
+            Try Again
+          </button>
         </div>
       </div>
     );
@@ -204,7 +221,7 @@ function Orders() {
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Orders</h1>
 
       <div className="space-y-4">
-        {orders.map((order) => (
+        {orders.slice().reverse().map((order) => (
           <div key={order.orderId} className="bg-white rounded-lg shadow-md p-6">
             <div className="flex justify-between items-start mb-4">
               <div>
@@ -216,7 +233,7 @@ function Orders() {
               </div>
               <div className="text-right">
                 <p className="text-2xl font-bold text-blue-600">{formatCurrency(order.total)}</p>
-                <p className="text-sm text-gray-600">{order.itemCount} items</p>
+                <p className="text-sm text-gray-600">{order.totalItems || order.itemCount} items</p>
               </div>
             </div>
 

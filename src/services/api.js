@@ -1,9 +1,9 @@
 import axios from 'axios';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { API_CONFIG } from '../constants';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_CONFIG.BASE_URL,
+  timeout: API_CONFIG.TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -85,6 +85,39 @@ export const checkoutAPI = {
 export const discountAPI = {
   validateDiscount: async (code) => {
     const response = await api.post('/discount/validate', { code });
+    return response.data;
+  },
+};
+
+// Admin APIs
+export const adminAPI = {
+  getStats: async () => {
+    const response = await api.get('/admin/stats');
+    return response.data;
+  },
+
+  getOrderStats: async () => {
+    const response = await api.get('/admin/stats/orders');
+    return response.data;
+  },
+
+  getDiscountStats: async () => {
+    const response = await api.get('/admin/stats/discounts');
+    return response.data;
+  },
+
+  getProductStats: async () => {
+    const response = await api.get('/admin/stats/products');
+    return response.data;
+  },
+
+  getOverview: async () => {
+    const response = await api.get('/admin/overview');
+    return response.data;
+  },
+
+  getAllOrders: async () => {
+    const response = await api.get('/admin/orders');
     return response.data;
   },
 };

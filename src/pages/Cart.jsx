@@ -1,118 +1,50 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cartAPI } from '../services/api';
-import { userUtils, formatCurrency } from '../utils/helpers';
+import { formatCurrency } from '../utils/helpers';
+import { CartItemSkeleton } from '../components/Skeleton';
+import { EmptyState, EmptyCartIcon, ErrorState, Button, Card } from '../components/ui';
+import { useCart } from '../hooks';
+import { ADMIN_CONFIG } from '../constants';
 
 function Cart() {
-  const [cart, setCart] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [updating, setUpdating] = useState({});
   const navigate = useNavigate();
-
-  useEffect(() => {
-    fetchCart();
-  }, []);
-
-  const fetchCart = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const userId = userUtils.getUserId();
-      const response = await cartAPI.getCart(userId);
-      
-      if (response.success) {
-        setCart(response.data);
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch cart');
-      console.error('Error fetching cart:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { cart, loading, error, updating, updateQuantity, removeItem, refetch } = useCart();
 
   const handleUpdateQuantity = async (productId, newQuantity) => {
     if (newQuantity < 1) return;
-
-    try {
-      setUpdating({ ...updating, [productId]: true });
-      const userId = userUtils.getUserId();
-      const response = await cartAPI.updateCartItem(userId, productId, newQuantity);
-      
-      if (response.success) {
-        setCart(response.data);
-        window.dispatchEvent(new Event('cartUpdated'));
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update quantity');
-    } finally {
-      setUpdating({ ...updating, [productId]: false });
-    }
+    await updateQuantity(productId, newQuantity);
   };
 
   const handleRemoveItem = async (productId) => {
-    try {
-      setUpdating({ ...updating, [productId]: true });
-      const userId = userUtils.getUserId();
-      const response = await cartAPI.removeFromCart(userId, productId);
-      
-      if (response.success) {
-        setCart(response.data);
-        window.dispatchEvent(new Event('cartUpdated'));
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || 'Failed to remove item');
-    } finally {
-      setUpdating({ ...updating, [productId]: false });
-    }
-  };
-
-  const handleCheckout = () => {
-    navigate('/checkout');
+    if (!window.confirm('Remove this item from your cart?')) return;
+    await removeItem(productId);
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading cart...</p>
-        </div>
+      <div className="max-w-4xl mx-auto">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+        <Card>
+          {Array.from({ length: ADMIN_CONFIG.SKELETON_COUNT.CART_ITEMS }).map((_, i) => (
+            <CartItemSkeleton key={i} />
+          ))}
+        </Card>
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <svg className="w-16 h-16 text-red-500 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-          </svg>
-          <p className="text-red-600 text-lg font-semibold">{error}</p>
-        </div>
-      </div>
-    );
+    return <ErrorState message={error} onRetry={refetch} />;
   }
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <svg className="w-24 h-24 text-gray-400 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
-          </svg>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Your cart is empty</h2>
-          <p className="text-gray-600 mb-6">Add some products to get started!</p>
-          <button
-            onClick={() => navigate('/')}
-            className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium"
-          >
-            Browse Products
-          </button>
-        </div>
-      </div>
+      <EmptyState
+        icon={EmptyCartIcon}
+        title="Your cart is empty"
+        message="Add some products to get started!"
+        actionLabel="Browse Products"
+        onAction={() => navigate('/')}
+      />
     );
   }
 
@@ -120,7 +52,7 @@ function Cart() {
     <div className="max-w-4xl mx-auto">
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
 
-      <div className="bg-white rounded-lg shadow-md">
+      <Card padding={false}>
         {cart.items.map((item) => (
           <div
             key={item.productId}
@@ -183,9 +115,9 @@ function Cart() {
             </div>
           </div>
         ))}
-      </div>
+      </Card>
 
-      <div className="mt-6 bg-white rounded-lg shadow-md p-6">
+      <Card className="mt-6">
         <div className="flex items-center justify-between mb-6">
           <span className="text-xl font-semibold text-gray-900">Subtotal:</span>
           <span className="text-3xl font-bold text-blue-600">
@@ -194,20 +126,21 @@ function Cart() {
         </div>
 
         <div className="flex space-x-4">
-          <button
+          <Button
             onClick={() => navigate('/')}
-            className="flex-1 py-3 px-6 border-2 border-blue-600 text-blue-600 rounded-md hover:bg-blue-50 transition-colors font-medium"
+            variant="secondary"
+            fullWidth
           >
             Continue Shopping
-          </button>
-          <button
-            onClick={handleCheckout}
-            className="flex-1 py-3 px-6 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium"
+          </Button>
+          <Button
+            onClick={() => navigate('/checkout')}
+            fullWidth
           >
             Proceed to Checkout
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
