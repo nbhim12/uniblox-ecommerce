@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Fix cursor visibility issue */
+* {
+  caret-color: auto;
+}
+
+/* Ensure proper focus styles */
+*:focus {
+  outline:none;
+  outline-offset: 2px;
+}
+
+/* Better input focus */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  caret-color: auto;
+}
+
+/* Remove unwanted caret on non-editable elements */
+:not(input):not(textarea):not([contenteditable="true"]) {
+  caret-color: transparent;
+}
