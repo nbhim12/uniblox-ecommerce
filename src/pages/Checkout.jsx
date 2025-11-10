@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cartAPI, checkoutAPI, discountAPI } from '../services/api';
 import { userUtils, formatCurrency } from '../utils/helpers';
+import { showToast } from '../utils/toast';
 
 function Checkout() {
   const [cart, setCart] = useState(null);
@@ -15,6 +16,7 @@ function Checkout() {
 
   useEffect(() => {
     fetchCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchCart = async () => {
@@ -29,7 +31,7 @@ function Checkout() {
         }
         setCart(response.data);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load cart');
     }
   };
@@ -49,7 +51,7 @@ function Checkout() {
         const discount = (cart.subtotal * response.data.discount) / 100;
         setDiscountAmount(discount);
       }
-    } catch (err) {
+    } catch {
       setDiscountValid(false);
       setDiscountAmount(0);
     } finally {
@@ -69,13 +71,20 @@ function Checkout() {
       );
 
       if (response.success) {
+        // Dispatch event to update cart badge
+        window.dispatchEvent(new Event('cartUpdated'));
+        
+        showToast('Order placed successfully!', 'success');
+        
         // Navigate to order confirmation
         navigate(`/orders/${response.data.order.orderId}`, {
           state: { order: response.data.order, generatedDiscount: response.data.generatedDiscount }
         });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to process order');
+      const errorMsg = err.response?.data?.message || 'Failed to process order';
+      setError(errorMsg);
+      showToast(errorMsg, 'error');
     } finally {
       setProcessing(false);
     }
