@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import cartRoutes from './src/routes/cartRoutes.js';
 import discountRoutes from './src/routes/discountRoutes.js';
+import checkoutRoutes from './src/routes/checkoutRoutes.js';
 
 // Load environment variables
 dotenv.config();
@@ -27,6 +28,7 @@ app.get('/health', (req, res) => {
 // API routes
 app.use('/api', cartRoutes);
 app.use('/api', discountRoutes);
+app.use('/api', checkoutRoutes);
 
 app.get('/api', (req, res) => {
   res.json({ 
@@ -37,6 +39,7 @@ app.get('/api', (req, res) => {
       cart: '/api/cart',
       discount: '/api/discount',
       checkout: '/api/checkout',
+      orders: '/api/orders',
       admin: '/api/admin'
     }
   });
