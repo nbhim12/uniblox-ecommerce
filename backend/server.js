@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import cartRoutes from './src/routes/cartRoutes.js';
+import discountRoutes from './src/routes/discountRoutes.js';
 
 // Load environment variables
 dotenv.config();
@@ -22,13 +24,18 @@ app.get('/health', (req, res) => {
   });
 });
 
-// API routes will be added here
+// API routes
+app.use('/api', cartRoutes);
+app.use('/api', discountRoutes);
+
 app.get('/api', (req, res) => {
   res.json({ 
     message: 'Uniblox Ecommerce API',
     version: '1.0.0',
     endpoints: {
+      products: '/api/products',
       cart: '/api/cart',
+      discount: '/api/discount',
       checkout: '/api/checkout',
       admin: '/api/admin'
     }
@@ -52,11 +59,13 @@ app.use((err, req, res) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT}`);
-  console.log(`📝 Environment: ${process.env.NODE_ENV}`);
-  console.log(`🎯 N-th order for discount: ${process.env.N_TH_ORDER}`);
-});
+// Start server only if not in test mode
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT}`);
+    console.log(`📝 Environment: ${process.env.NODE_ENV}`);
+    console.log(`🎯 N-th order for discount: ${process.env.N_TH_ORDER}`);
+  });
+}
 
 export default app;
